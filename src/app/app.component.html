@@ -1,46 +1,31 @@
-<div class="header">
-  <span class="essence-display"
-    >🕯️ Essência:
-    <span class="value essence-tick">{{ formatNumber(displayEssence()) }}</span></span
-  >
-  <span class="essence-display"
-    >💰 Nesta Vida:
-    <span class="value">{{ formatNumber(totalEssence()) }}</span></span
-  >
-  <span class="essence-display dps-display"
-    >⚡ Por segundo:
-    <span class="value">{{
-      formatNumber(essencePerSecond(), true)
-    }}</span></span
-  >
-  <span class="essence-display prestige-essence"
-    >💎 Ancestral:
-    <span class="value">{{ formatNumber(prestigeEssence()) }}</span></span
-  >
-</div>
+<a class="skip-link" href="#main-content">Ir para o conteúdo principal</a>
 
-<div class="game-container">
+<header class="header">
+  <span class="essence-display">
+    <span aria-hidden="true">🕯️</span> Essência:
+    <span class="value essence-tick">{{ formatNumber(displayEssence()) }}</span>
+  </span>
+  <span class="essence-display">
+    <span aria-hidden="true">💰</span> Nesta Vida:
+    <span class="value">{{ formatNumber(totalEssence()) }}</span>
+  </span>
+  <span class="essence-display dps-display">
+    <span aria-hidden="true">⚡</span> Por segundo:
+    <span class="value">{{ formatNumber(essencePerSecond(), true) }}</span>
+  </span>
+  <span class="essence-display prestige-essence">
+    <span aria-hidden="true">💎</span> Essência Ancestral:
+    <span class="value">{{ formatNumber(prestigeEssence()) }}</span>
+  </span>
+</header>
+
+<main id="main-content" class="game-container">
   <div class="intro-section">
-    <h1>🕯️ Culto das Sombras</h1>
-    <p class="intro-animation">As trevas estão despertando...</p>
+    <h1><span aria-hidden="true">🕯️</span> Culto das Sombras</h1>
+    <p class="intro-subtitle">As trevas respondem ao chamado</p>
   </div>
 
-  <div class="current-stats">
-    <p>
-      <strong>Essência Atual:</strong>
-      <span class="value">{{ formatNumber(darkEssence()) }}</span>
-    </p>
-    <p>
-      <strong>Nesta Vida:</strong>
-      <span class="value">{{ formatNumber(totalEssence()) }}</span>
-    </p>
-    <p>
-      <strong>Ganho por segundo:</strong>
-      <span class="value">{{ formatNumber(essencePerSecond(), true) }}/s</span>
-    </p>
-  </div>
-
-  <div class="hint-banner" *ngIf="currentHint() as hint">
+  <div class="hint-banner" *ngIf="currentHint() as hint" role="status">
     <span class="hint-icon" aria-hidden="true">💡</span>
     <span class="hint-text">{{ hint }}</span>
     <button
@@ -48,20 +33,29 @@
       class="hint-dismiss"
       (click)="dismissHints()"
       aria-label="Dispensar dicas"
-    >×</button>
+    >
+      <span aria-hidden="true">×</span>
+    </button>
   </div>
 
-  <div class="actions-section">
+  <section class="actions-section" aria-label="Canalização principal">
     <div class="click-area">
-      <button class="primary-button click-button" (click)="manualClick()">
-        Canalizar Essência<br />
-        (+{{
-          formatNumber(
-            baseClickValue() * comboMultiplier() * globalMultiplier(),
-            true
-          )
-        }}
-        / Clique)
+      <button
+        type="button"
+        class="primary-button click-button"
+        [class.combo-hot]="comboCount() >= 10"
+        (click)="manualClick()"
+      >
+        <span class="click-button-title">Canalizar Essência</span>
+        <span class="click-button-sub">
+          +{{
+            formatNumber(
+              baseClickValue() * comboMultiplier() * globalMultiplier(),
+              true
+            )
+          }}
+          por clique
+        </span>
       </button>
       <div
         class="click-floater"
@@ -73,6 +67,7 @@
         [style.top.%]="f.y"
         [style.--floater-rot]="f.rot + 'deg'"
         [style.--floater-drift]="f.drift + 'px'"
+        aria-hidden="true"
       >
         {{ f.value }}
       </div>
@@ -87,11 +82,30 @@
       [class.milestone-b]="!comboMilestoneParity() && !comboDying()"
       [class.dying]="comboDying()"
     >
-      <span>COMBO {{ formatNumber(comboCount()) }}x</span>
-      <span>| x{{ formatNumber(comboMultiplier(), true) }}</span>
+      <div class="combo-row">
+        <span>COMBO {{ formatNumber(comboCount()) }}x</span>
+        <span>| x{{ formatNumber(comboMultiplier(), true) }}</span>
+      </div>
+      <div
+        class="combo-decay-track"
+        aria-hidden="true"
+        *ngIf="!comboDying()"
+      >
+        <div
+          class="combo-decay-bar"
+          [class.decay-a]="comboDecayParity()"
+          [class.decay-b]="!comboDecayParity()"
+        ></div>
+      </div>
     </div>
+  </section>
 
-    <div class="purchase-modes-group">
+  <ng-template #purchaseModesBar>
+    <div
+      class="purchase-modes-group"
+      role="radiogroup"
+      aria-label="Quantidade por compra"
+    >
       <label *ngFor="let mode of numericPurchaseModes" class="radio-label">
         <input
           type="radio"
@@ -113,320 +127,449 @@
         MAX
       </label>
     </div>
-  </div>
+  </ng-template>
 
-  <div class="save-export-section">
-    <button class="secondary-button" (click)="saveGameManually()">
-      Salvar Jogo
-    </button>
-    <button class="secondary-button" (click)="exportSave()">
-      Exportar Save
-    </button>
-    <button class="secondary-button" (click)="showImportModal = true">
-      Importar Save
-    </button>
-    <button class="secondary-button" (click)="viewStats()">Estatísticas</button>
-    <button class="secondary-button danger-button" (click)="resetGame()">
-      Novo Jogo
-    </button>
-  </div>
-
-  <nav class="tab-nav" role="tablist">
+  <nav class="tab-nav" role="tablist" aria-label="Seções do culto">
     <button
+      id="tab-auto"
       type="button"
       role="tab"
       class="tab-button"
       [class.active]="activeTab() === 'auto'"
       [attr.aria-selected]="activeTab() === 'auto'"
+      aria-controls="panel-auto"
       (click)="setTab('auto')"
+      (keydown)="onTabKeydown($event, 'auto')"
     >
-      🔮 Automáticas
-      <span class="tab-badge" *ngIf="totalAutoUpgradesBought() > 0">{{ totalAutoUpgradesBought() }}</span>
+      <span aria-hidden="true">🔮</span> Automáticas
+      <span class="tab-badge" *ngIf="totalAutoUpgradesBought() > 0">{{
+        totalAutoUpgradesBought()
+      }}</span>
     </button>
     <button
+      id="tab-click"
       type="button"
       role="tab"
       class="tab-button"
       [class.active]="activeTab() === 'click'"
       [attr.aria-selected]="activeTab() === 'click'"
+      aria-controls="panel-click"
       (click)="setTab('click')"
+      (keydown)="onTabKeydown($event, 'click')"
     >
-      ⚡ Canalização
-      <span class="tab-badge" *ngIf="totalClickUpgradesBought() > 0">{{ totalClickUpgradesBought() }}</span>
+      <span aria-hidden="true">⚡</span> Canalização
+      <span class="tab-badge" *ngIf="totalClickUpgradesBought() > 0">{{
+        totalClickUpgradesBought()
+      }}</span>
     </button>
     <button
+      id="tab-trophies"
       type="button"
       role="tab"
       class="tab-button"
       [class.active]="activeTab() === 'trophies'"
       [attr.aria-selected]="activeTab() === 'trophies'"
+      aria-controls="panel-trophies"
       (click)="setTab('trophies')"
+      (keydown)="onTabKeydown($event, 'trophies')"
     >
-      🏆 Revelações
-      <span class="tab-badge">{{ unlockedTrophiesCount() }}/{{ trophiesList().length }}</span>
+      <span aria-hidden="true">🏆</span> Revelações
+      <span class="tab-badge"
+        >{{ unlockedTrophiesCount() }}/{{ trophiesList().length }}</span
+      >
     </button>
     <button
+      id="tab-prestige"
       type="button"
       role="tab"
       class="tab-button"
       [class.active]="activeTab() === 'prestige'"
       [attr.aria-selected]="activeTab() === 'prestige'"
+      aria-controls="panel-prestige"
       (click)="setTab('prestige')"
+      (keydown)="onTabKeydown($event, 'prestige')"
     >
-      💎 Legado
-      <span class="tab-badge" *ngIf="prestigeLevel() > 0">{{ prestigeLevel() }}</span>
+      <span aria-hidden="true">💎</span> Legado
+      <span class="tab-badge" *ngIf="prestigeLevel() > 0">{{
+        prestigeLevel()
+      }}</span>
     </button>
   </nav>
 
-  <section *ngIf="activeTab() === 'auto'" class="tab-panel">
-  <h2 class="section-title">🔮 Manifestações Automáticas</h2>
-  <ng-container *ngIf="unlockedUpgrades().length > 0; else noUpgradesAvailable">
-    <div class="upgrades-grid">
-      <div
-        class="upgrade-card"
-        *ngFor="
-          let up of unlockedUpgrades();
-          trackBy: trackByUpgradeName;
-          let i = index
-        "
-        [class.bought-a]="lastBoughtName() === up.name && lastBoughtParity()"
-        [class.bought-b]="lastBoughtName() === up.name && !lastBoughtParity()"
-      >
-        <img
-          [src]="up.image || placeholderIcon"
-          [alt]="up.name"
-          width="56"
-          height="56"
-        />
-        <span class="upgrade-glyph-fx" aria-hidden="true">⛧</span>
-        <div class="card-details">
-          <h3 class="upgrade-name" [title]="up.name">{{ up.name }}</h3>
-          <p class="upgrade-info">
-            Qtd: {{ formatNumber(up.amount) }} | +{{
-              formatNumber(up.dps, true)
-            }}/s
-          </p>
-          <p class="upgrade-cost">
-            {{ formatNumber(getUpgradeCostForCurrentMode(up), false) }} Essência
-          </p>
-          <button
-            class="action-button details-button"
-            (click)="viewUpgradeDetails(up, 'auto')"
-          >
-            Detalhes
-          </button>
-          <button
-            class="action-button"
-            (click)="buyUpgrade(i, currentPurchaseMode(), 'auto')"
-            [disabled]="!affordableAutoMap().get(up.name)"
-          >
-            Comprar
-            {{
-              currentPurchaseMode() === "max" ? "MAX" : currentPurchaseMode() + "x"
-            }}
-          </button>
-        </div>
-      </div>
-    </div>
-  </ng-container>
-  <ng-template #noUpgradesAvailable>
-    <div class="message-box">
-      <p>
-        Nenhuma manifestação sombria à vista. Continue coletando essência para
-        despertá-las!
-      </p>
-    </div>
-  </ng-template>
-  </section>
-
-  <section *ngIf="activeTab() === 'click'" class="tab-panel">
-  <h2 class="section-title">⚡ Manifestações de Canalização</h2>
-  <ng-container
-    *ngIf="unlockedClickUpgrades().length > 0; else noClickUpgradesAvailable"
+  <section
+    *ngIf="activeTab() === 'auto'"
+    id="panel-auto"
+    role="tabpanel"
+    aria-labelledby="tab-auto"
+    class="tab-panel"
   >
-    <div class="upgrades-grid">
-      <div
-        class="upgrade-card"
-        *ngFor="
-          let up of unlockedClickUpgrades();
-          trackBy: trackByClickUpgradeName;
-          let i = index
-        "
-        [class.bought-a]="lastBoughtName() === up.name && lastBoughtParity()"
-        [class.bought-b]="lastBoughtName() === up.name && !lastBoughtParity()"
-      >
-        <img
-          [src]="up.image || placeholderIcon"
-          [alt]="up.name"
-          width="56"
-          height="56"
-        />
-        <span class="upgrade-glyph-fx" aria-hidden="true">⛧</span>
-        <div class="card-details">
-          <h3 class="upgrade-name" [title]="up.name">{{ up.name }}</h3>
-          <p class="upgrade-info">
-            Qtd: {{ formatNumber(up.amount) }} | x{{
-              formatNumber(up.clickMultiplier, true)
-            }}
-          </p>
-          <p class="upgrade-cost">
-            {{ formatNumber(getClickUpgradeCostForCurrentMode(up), false) }}
-            Essência
-          </p>
-          <button
-            class="action-button details-button"
-            (click)="viewUpgradeDetails(up, 'click')"
-          >
-            Detalhes
-          </button>
-          <button
-            class="action-button"
-            (click)="buyUpgrade(i, currentPurchaseMode(), 'click')"
-            [disabled]="!affordableClickMap().get(up.name)"
-          >
-            Comprar
-            {{
-              currentPurchaseMode() === "max" ? "MAX" : currentPurchaseMode() + "x"
-            }}
-          </button>
-        </div>
-      </div>
-    </div>
-  </ng-container>
-  <ng-template #noClickUpgradesAvailable>
-    <div class="message-box">
-      <p>
-        Nenhuma manifestação de canalização à vista. Fortaleça sua mente para
-        despertá-las!
-      </p>
-    </div>
-  </ng-template>
-  </section>
-
-  <section *ngIf="activeTab() === 'trophies'" class="tab-panel">
-  <h2 class="section-title">🏆 Revelações Sombrias</h2>
-  <ul class="trophies-list">
-    <li
-      *ngFor="let t of trophiesList(); trackBy: trackByTrophyTitle"
-      [class.earned]="t.earned"
-      [class.locked]="!t.earned"
-      class="trophy-item"
-      (click)="viewTrophyDetails(t)"
-    >
-      <span class="trophy-icon">{{ t.icon }}</span>
-      <span class="trophy-title">{{ t.title }}</span>
-    </li>
-  </ul>
-  </section>
-
-  <section *ngIf="activeTab() === 'prestige'" class="tab-panel">
-  <h2 class="section-title">💎 Despertar do Legado</h2>
-  <div class="prestige-section">
-    <p class="prestige-info">
-      Ao despertar seu legado, você retornará ao início com suas memórias
-      intactas (troféus) e com Essência Ancestral, que concederá um
-      multiplicador permanente em todo o seu ganho de essência.
-    </p>
-    <p class="prestige-level">Nível de Legado: {{ prestigeLevel() }}</p>
-    <p class="prestige-multiplier">
-      Multiplicador Permanente: x{{
-        formatNumber(globalMultiplier(), true)
-      }}
-    </p>
-    <p class="prestige-threshold">
-      Próximo Despertar requer: {{ formatNumber(prestigeThreshold()) }} essência total
-    </p>
-
-    <button
-      class="primary-button prestige-button"
-      (click)="prestigeGame()"
-      [disabled]="calculatePrestigeGain() < 1"
-    >
-      Despertar Legado<br />
-      (+{{ formatNumber(calculatePrestigeGain(), false) }} Essência Ancestral)
-    </button>
-
-    <h3 class="section-subtitle">Upgrades de Legado (Permanentes)</h3>
-    <ng-container
-      *ngIf="
-        unlockedPrestigeUpgrades().length > 0;
-        else noPrestigeUpgradesAvailable
-      "
-    >
-      <div class="upgrades-grid prestige-upgrades-grid">
+    <h2 class="section-title">
+      <span aria-hidden="true">🔮</span> Manifestações Automáticas
+    </h2>
+    <ng-container *ngIf="unlockedUpgrades().length > 0; else noUpgradesAvailable">
+      <ng-container *ngTemplateOutlet="purchaseModesBar"></ng-container>
+      <div class="upgrades-grid">
         <div
-          class="upgrade-card prestige-upgrade-card"
+          class="upgrade-card"
           *ngFor="
-            let up of unlockedPrestigeUpgrades();
-            trackBy: trackByPrestigeUpgradeName;
+            let up of unlockedUpgrades();
+            trackBy: trackByUpgradeName;
             let i = index
           "
+          [class.affordable]="affordableAutoMap().get(up.name)"
+          [class.bought-a]="lastBoughtName() === up.name && lastBoughtParity()"
+          [class.bought-b]="lastBoughtName() === up.name && !lastBoughtParity()"
         >
           <img
-            [src]="
-              up.image || placeholderIcon
-            "
+            [src]="up.image || placeholderIcon"
             [alt]="up.name"
             width="56"
             height="56"
           />
+          <span class="upgrade-glyph-fx" aria-hidden="true">⛧</span>
           <div class="card-details">
-            <h3 class="upgrade-name" [title]="up.name">{{ up.name }}</h3>
-            <p class="upgrade-info">Qtd: {{ formatNumber(up.amount) }}</p>
+            <h3 class="upgrade-name">{{ up.name }}</h3>
             <p class="upgrade-info">
-              x{{ formatNumber(up.multiplierValue, true) }} ({{
-                up.type === "dps"
-                  ? "DPS"
-                  : up.type === "click"
-                  ? "Clique"
-                  : "Global"
-              }})
+              Qtd: {{ formatNumber(up.amount) }} | +{{
+                formatNumber(up.dps, true)
+              }}/s
             </p>
             <p class="upgrade-cost">
-              {{ formatNumber(up.cost, false) }} Ancestral
+              {{ formatNumber(getUpgradeCostForCurrentMode(up), false) }} Essência
             </p>
-            <button
-              class="action-button details-button"
-              (click)="viewUpgradeDetails(up, 'prestige')"
-            >
-              Detalhes
-            </button>
-            <button
-              class="action-button prestige-action-button"
-              (click)="buyPrestigeUpgrade(up.name)"
-              [disabled]="!canAffordPrestigeUpgrade(up.name)"
-            >
-              Comprar
-            </button>
+            <div class="card-actions">
+              <button
+                type="button"
+                class="action-button details-button"
+                (click)="viewUpgradeDetails(up, 'auto')"
+              >
+                Detalhes
+              </button>
+              <button
+                type="button"
+                class="action-button"
+                (click)="buyUpgrade(i, currentPurchaseMode(), 'auto')"
+                [disabled]="!affordableAutoMap().get(up.name)"
+              >
+                <ng-container *ngIf="currentPurchaseMode() === 'max'; else fixedAutoLabel">
+                  Comprar MAX ({{ maxAutoCountMap().get(up.name) || 0 }})
+                </ng-container>
+                <ng-template #fixedAutoLabel>
+                  Comprar {{ currentPurchaseMode() }}x
+                </ng-template>
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </ng-container>
-    <ng-template #noPrestigeUpgradesAvailable>
+    <ng-template #noUpgradesAvailable>
       <div class="message-box">
         <p>
-          Nenhum upgrade de legado disponível. Acumule mais Essência Ancestral!
+          Nenhuma manifestação automática à vista.
+          <ng-container *ngIf="nextAutoUnlockCost() as nextCost">
+            Acumule {{ formatNumber(nextCost, false) }} de Essência total para
+            despertar a primeira.
+          </ng-container>
         </p>
       </div>
     </ng-template>
-  </div>
   </section>
 
-  <div class="game-footer">
-    <p>Culto das Sombras - Fear Idle</p>
-  </div>
-</div>
+  <section
+    *ngIf="activeTab() === 'click'"
+    id="panel-click"
+    role="tabpanel"
+    aria-labelledby="tab-click"
+    class="tab-panel"
+  >
+    <h2 class="section-title">
+      <span aria-hidden="true">⚡</span> Manifestações de Canalização
+    </h2>
+    <ng-container
+      *ngIf="unlockedClickUpgrades().length > 0; else noClickUpgradesAvailable"
+    >
+      <ng-container *ngTemplateOutlet="purchaseModesBar"></ng-container>
+      <div class="upgrades-grid">
+        <div
+          class="upgrade-card"
+          *ngFor="
+            let up of unlockedClickUpgrades();
+            trackBy: trackByClickUpgradeName;
+            let i = index
+          "
+          [class.affordable]="affordableClickMap().get(up.name)"
+          [class.bought-a]="lastBoughtName() === up.name && lastBoughtParity()"
+          [class.bought-b]="lastBoughtName() === up.name && !lastBoughtParity()"
+        >
+          <img
+            [src]="up.image || placeholderIcon"
+            [alt]="up.name"
+            width="56"
+            height="56"
+          />
+          <span class="upgrade-glyph-fx" aria-hidden="true">⛧</span>
+          <div class="card-details">
+            <h3 class="upgrade-name">{{ up.name }}</h3>
+            <p class="upgrade-info">
+              Qtd: {{ formatNumber(up.amount) }} | +{{
+                formatNumber(up.clickMultiplier * 100, true)
+              }}% / nível
+            </p>
+            <p class="upgrade-cost">
+              {{ formatNumber(getClickUpgradeCostForCurrentMode(up), false) }}
+              Essência
+            </p>
+            <div class="card-actions">
+              <button
+                type="button"
+                class="action-button details-button"
+                (click)="viewUpgradeDetails(up, 'click')"
+              >
+                Detalhes
+              </button>
+              <button
+                type="button"
+                class="action-button"
+                (click)="buyUpgrade(i, currentPurchaseMode(), 'click')"
+                [disabled]="!affordableClickMap().get(up.name)"
+              >
+                <ng-container *ngIf="currentPurchaseMode() === 'max'; else fixedClickLabel">
+                  Comprar MAX ({{ maxClickCountMap().get(up.name) || 0 }})
+                </ng-container>
+                <ng-template #fixedClickLabel>
+                  Comprar {{ currentPurchaseMode() }}x
+                </ng-template>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+    <ng-template #noClickUpgradesAvailable>
+      <div class="message-box">
+        <p>
+          Nenhuma manifestação de canalização à vista.
+          <ng-container *ngIf="nextClickUnlockInfo() as info">
+            <ng-container *ngIf="info.clicks > 0">
+              Realize {{ formatNumber(info.clicks, false) }} cliques manuais para
+              despertar a primeira.
+            </ng-container>
+          </ng-container>
+        </p>
+      </div>
+    </ng-template>
+  </section>
+
+  <section
+    *ngIf="activeTab() === 'trophies'"
+    id="panel-trophies"
+    role="tabpanel"
+    aria-labelledby="tab-trophies"
+    class="tab-panel"
+  >
+    <h2 class="section-title">
+      <span aria-hidden="true">🏆</span> Revelações Sombrias
+    </h2>
+    <ul class="trophies-list">
+      <li
+        *ngFor="let t of trophiesList(); trackBy: trackByTrophyTitle"
+        class="trophy-item"
+        [class.earned]="t.earned"
+        [class.locked]="!t.earned"
+      >
+        <button
+          type="button"
+          class="trophy-button"
+          (click)="viewTrophyDetails(t)"
+          [attr.aria-label]="
+            t.title + (t.earned ? ' — desbloqueada' : ' — bloqueada')
+          "
+        >
+          <span class="trophy-icon" aria-hidden="true">{{ t.icon }}</span>
+          <span class="trophy-title">{{ t.title }}</span>
+        </button>
+      </li>
+    </ul>
+  </section>
+
+  <section
+    *ngIf="activeTab() === 'prestige'"
+    id="panel-prestige"
+    role="tabpanel"
+    aria-labelledby="tab-prestige"
+    class="tab-panel"
+  >
+    <h2 class="section-title">
+      <span aria-hidden="true">💎</span> Despertar do Legado
+    </h2>
+    <div class="prestige-section">
+      <p class="prestige-info">
+        Ao despertar seu Legado, você retornará ao início mantendo suas
+        Revelações intactas e receberá Essência Ancestral, que concede um
+        multiplicador permanente em todo o ganho de essência.
+      </p>
+      <p class="prestige-level">Nível de Legado: {{ prestigeLevel() }}</p>
+      <p class="prestige-multiplier">
+        Multiplicador Permanente: x{{ formatNumber(globalMultiplier(), true) }}
+      </p>
+      <p class="prestige-threshold">
+        Próximo Despertar requer:
+        {{ formatNumber(prestigeThreshold()) }} essência total
+      </p>
+
+      <button
+        type="button"
+        class="primary-button prestige-button"
+        (click)="prestigeGame()"
+        [disabled]="calculatePrestigeGain() < 1"
+      >
+        <span class="click-button-title">Despertar Legado</span>
+        <span class="click-button-sub">
+          +{{ formatNumber(calculatePrestigeGain(), false) }} Essência Ancestral
+        </span>
+      </button>
+
+      <h3 class="section-subtitle">Manifestações de Legado (Permanentes)</h3>
+      <ng-container
+        *ngIf="
+          unlockedPrestigeUpgrades().length > 0;
+          else noPrestigeUpgradesAvailable
+        "
+      >
+        <div class="upgrades-grid prestige-upgrades-grid">
+          <div
+            class="upgrade-card prestige-upgrade-card"
+            *ngFor="
+              let up of unlockedPrestigeUpgrades();
+              trackBy: trackByPrestigeUpgradeName
+            "
+            [class.affordable]="canAffordPrestigeUpgrade(up.name)"
+            [class.bought-a]="lastBoughtName() === up.name && lastBoughtParity()"
+            [class.bought-b]="lastBoughtName() === up.name && !lastBoughtParity()"
+          >
+            <img
+              [src]="up.image || placeholderIcon"
+              [alt]="up.name"
+              width="56"
+              height="56"
+            />
+            <span class="upgrade-glyph-fx" aria-hidden="true">⛧</span>
+            <div class="card-details">
+              <h3 class="upgrade-name">{{ up.name }}</h3>
+              <p class="upgrade-info">Qtd: {{ formatNumber(up.amount) }}</p>
+              <p class="upgrade-info">
+                x{{ formatNumber(up.multiplierValue, true) }} ({{
+                  up.type === "dps"
+                    ? "Essência/s"
+                    : up.type === "click"
+                    ? "Clique"
+                    : "Global"
+                }})
+              </p>
+              <p class="upgrade-cost">
+                {{ formatNumber(up.cost, false) }} Essência Ancestral
+              </p>
+              <div class="card-actions">
+                <button
+                  type="button"
+                  class="action-button details-button"
+                  (click)="viewUpgradeDetails(up, 'prestige')"
+                >
+                  Detalhes
+                </button>
+                <button
+                  type="button"
+                  class="action-button prestige-action-button"
+                  (click)="buyPrestigeUpgrade(up.name)"
+                  [disabled]="!canAffordPrestigeUpgrade(up.name)"
+                >
+                  Comprar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+      <ng-template #noPrestigeUpgradesAvailable>
+        <div class="message-box">
+          <p>
+            Nenhuma manifestação de Legado disponível ainda. Desperte o Legado e
+            acumule Essência Ancestral para desbloqueá-las!
+          </p>
+        </div>
+      </ng-template>
+    </div>
+  </section>
+
+  <section class="save-export-section" aria-label="Gerenciamento de progresso e estatísticas">
+    <button type="button" class="secondary-button" (click)="viewStats()">
+      Estatísticas
+    </button>
+    <button type="button" class="secondary-button" (click)="saveGameManually()">
+      Salvar jogo
+    </button>
+    <button type="button" class="secondary-button" (click)="exportSave()">
+      Exportar save
+    </button>
+    <button type="button" class="secondary-button" (click)="openImportModal()">
+      Importar save
+    </button>
+    <button
+      type="button"
+      class="secondary-button danger-button"
+      (click)="resetGame()"
+    >
+      Novo jogo
+    </button>
+  </section>
+
+  <footer class="game-footer">
+    <p>Culto das Sombras — Fear Idle</p>
+  </footer>
+</main>
 
 <app-modal
   [open]="showImportModal"
   title="Importar Save"
-  (closed)="showImportModal = false"
+  [closeOnOverlay]="!importedSaveData.trim()"
+  (closed)="closeImportModal()"
 >
-  <p class="modal-description">Cole seu save aqui:</p>
-  <textarea class="save-textarea" [(ngModel)]="importedSaveData"></textarea>
+  <label class="field-label" for="import-save-input">
+    Código de save exportado
+  </label>
+  <textarea
+    id="import-save-input"
+    class="save-textarea"
+    [class.is-invalid]="!!importErrorMessage()"
+    placeholder="Cole aqui o código de save..."
+    [(ngModel)]="importedSaveData"
+    (ngModelChange)="importErrorMessage.set('')"
+    [attr.aria-invalid]="!!importErrorMessage()"
+    [attr.aria-describedby]="importErrorMessage() ? 'import-save-error' : null"
+  ></textarea>
+  <p
+    id="import-save-error"
+    class="form-error"
+    role="alert"
+    *ngIf="importErrorMessage()"
+  >
+    {{ importErrorMessage() }}
+  </p>
   <div class="modal-actions">
-    <button class="secondary-button" (click)="importSave()">Importar</button>
-    <button class="secondary-button" (click)="showImportModal = false">
+    <button
+      type="button"
+      class="secondary-button"
+      [disabled]="!importedSaveData.trim()"
+      (click)="importSave()"
+    >
+      Importar progresso
+    </button>
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="closeImportModal()"
+    >
       Cancelar
     </button>
   </div>
@@ -437,19 +580,28 @@
   title="Código de Save"
   (closed)="showExportTextModal = false"
 >
-  <p class="modal-description">
-    Copie o texto abaixo e salve-o em um local seguro:
-  </p>
+  <label class="field-label" for="export-save-input">
+    Copie o código abaixo e guarde-o em um local seguro
+  </label>
   <textarea
+    id="export-save-input"
     class="save-textarea"
     [value]="exportedSaveText"
     readonly
   ></textarea>
   <div class="modal-actions">
-    <button class="secondary-button" (click)="copyExportedSaveText()">
-      Copiar
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="copyExportedSaveText()"
+    >
+      Copiar código
     </button>
-    <button class="secondary-button" (click)="showExportTextModal = false">
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="showExportTextModal = false"
+    >
       Fechar
     </button>
   </div>
@@ -461,7 +613,11 @@
   (closed)="closeTrophyDetailsModal()"
 >
   <p class="modal-description">{{ selectedTrophy?.description }}</p>
-  <button class="modal-close-button" (click)="closeTrophyDetailsModal()">
+  <button
+    type="button"
+    class="modal-close-button"
+    (click)="closeTrophyDetailsModal()"
+  >
     Fechar
   </button>
 </app-modal>
@@ -481,39 +637,46 @@
   <p class="modal-description upgrade-details-text">
     <ng-container *ngIf="selectedUpgradeType === 'auto'">
       Quantidade: {{ formatNumber(selectedUpgrade?.amount || 0) }}<br />
-      Geração por Segundo: +{{
+      Geração por segundo: +{{
         formatNumber($any(selectedUpgrade)?.dps || 0, true)
       }}/s
     </ng-container>
     <ng-container *ngIf="selectedUpgradeType === 'click'">
       Quantidade: {{ formatNumber(selectedUpgrade?.amount || 0) }}<br />
-      Multiplicador por Clique: x{{
-        formatNumber($any(selectedUpgrade)?.clickMultiplier || 0, true)
-      }}
+      Bônus por clique: +{{
+        formatNumber(($any(selectedUpgrade)?.clickMultiplier || 0) * 100, true)
+      }}% por nível
     </ng-container>
     <ng-container *ngIf="selectedUpgradeType === 'prestige'">
       Quantidade: {{ formatNumber(selectedUpgrade?.amount || 0) }}<br />
-      Multiplicador Permanente: x{{
+      Multiplicador permanente: x{{
         formatNumber($any(selectedUpgrade)?.multiplierValue || 0, true)
       }}
       (Afeta:
       {{
         $any(selectedUpgrade)?.type === "dps"
-          ? "DPS"
+          ? "Essência/s"
           : $any(selectedUpgrade)?.type === "click"
           ? "Clique"
           : "Global"
       }})
     </ng-container>
     <br />
-    Custo Atual:
-    {{ formatNumber(selectedUpgrade?.cost || 0, false) }} Essência <br />
+    Custo atual:
+    {{ formatNumber(selectedUpgrade?.cost || 0, false) }}
+    {{
+      selectedUpgradeType === "prestige" ? "Essência Ancestral" : "Essência"
+    }}
     <br />
     <span class="upgrade-description-long">{{
       selectedUpgrade?.description
     }}</span>
   </p>
-  <button class="modal-close-button" (click)="closeUpgradeDetailsModal()">
+  <button
+    type="button"
+    class="modal-close-button"
+    (click)="closeUpgradeDetailsModal()"
+  >
     Fechar
   </button>
 </app-modal>
@@ -525,78 +688,80 @@
   (closed)="closeStatsModal()"
 >
   <div class="stats-grid">
-      <div class="stat-item">
-        <span class="stat-label">Tempo Total de Jogo</span>
-        <span class="stat-value">{{ formatPlaytime(totalPlaytime()) }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Essência Nesta Vida</span>
-        <span class="stat-value">{{ formatNumber(totalEssence()) }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Cliques Manuais</span>
-        <span class="stat-value">{{ formatNumber(totalManualClicks()) }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Maior Combo</span>
-        <span class="stat-value">{{ formatNumber(highestCombo()) }}x</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Essência / Segundo</span>
-        <span class="stat-value">{{
-          formatNumber(essencePerSecond(), true)
-        }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Valor por Clique</span>
-        <span class="stat-value">{{
-          formatNumber(clickValue() * globalMultiplier(), true)
-        }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Nível de Legado</span>
-        <span class="stat-value">{{ prestigeLevel() }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Essência Ancestral</span>
-        <span class="stat-value">{{ formatNumber(prestigeEssence()) }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Multiplicador Permanente</span>
-        <span class="stat-value"
-          >x{{ formatNumber(globalMultiplier(), true) }}</span
-        >
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Upgrades Automáticos</span>
-        <span class="stat-value">{{
-          formatNumber(totalAutoUpgradesBought())
-        }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Upgrades de Clique</span>
-        <span class="stat-value">{{
-          formatNumber(totalClickUpgradesBought())
-        }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Upgrades de Legado</span>
-        <span class="stat-value">{{
-          formatNumber(totalPrestigeUpgradesBought())
-        }}</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Troféus</span>
-        <span class="stat-value"
-          >{{ unlockedTrophiesCount() }} / {{ trophiesList().length }}</span
-        >
-      </div>
-      <div class="stat-item">
-        <span class="stat-label">Bônus de Troféus</span>
-        <span class="stat-value">+{{ formatNumber((trophyBonus() - 1) * 100, true) }}%</span>
-      </div>
+    <div class="stat-item">
+      <span class="stat-label">Tempo Total de Jogo</span>
+      <span class="stat-value">{{ formatPlaytime(totalPlaytime()) }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Essência Nesta Vida</span>
+      <span class="stat-value">{{ formatNumber(totalEssence()) }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Cliques Manuais</span>
+      <span class="stat-value">{{ formatNumber(totalManualClicks()) }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Maior Combo</span>
+      <span class="stat-value">{{ formatNumber(highestCombo()) }}x</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Essência / Segundo</span>
+      <span class="stat-value">{{ formatNumber(essencePerSecond(), true) }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Valor por Clique</span>
+      <span class="stat-value">{{
+        formatNumber(clickValue() * globalMultiplier(), true)
+      }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Nível de Legado</span>
+      <span class="stat-value">{{ prestigeLevel() }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Essência Ancestral</span>
+      <span class="stat-value">{{ formatNumber(prestigeEssence()) }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Multiplicador Permanente</span>
+      <span class="stat-value">x{{ formatNumber(globalMultiplier(), true) }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Manifestações Automáticas</span>
+      <span class="stat-value">{{
+        formatNumber(totalAutoUpgradesBought())
+      }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Manifestações de Canalização</span>
+      <span class="stat-value">{{
+        formatNumber(totalClickUpgradesBought())
+      }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Manifestações de Legado</span>
+      <span class="stat-value">{{
+        formatNumber(totalPrestigeUpgradesBought())
+      }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Revelações</span>
+      <span class="stat-value"
+        >{{ unlockedTrophiesCount() }} / {{ trophiesList().length }}</span
+      >
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Bônus de Revelações</span>
+      <span class="stat-value"
+        >+{{ formatNumber((trophyBonus() - 1) * 100, true) }}%</span
+      >
+    </div>
   </div>
-  <button class="modal-close-button" (click)="closeStatsModal()">
+  <button
+    type="button"
+    class="modal-close-button"
+    (click)="closeStatsModal()"
+  >
     Fechar
   </button>
 </app-modal>
@@ -607,35 +772,51 @@
   (closed)="closeAlert()"
 >
   <p class="modal-description">{{ alertModalMessage }}</p>
-  <button class="modal-close-button" (click)="closeAlert()">OK</button>
+  <button type="button" class="modal-close-button" (click)="closeAlert()">
+    Fechar
+  </button>
 </app-modal>
 
 <app-modal
   [open]="showConfirmModal"
-  title="Confirmação"
+  [title]="confirmModalTitle"
   [closeOnOverlay]="false"
   (closed)="cancelConfirm()"
 >
   <p class="modal-description">{{ confirmModalMessage }}</p>
   <div class="modal-actions">
-    <button class="secondary-button" (click)="confirmAction()">
-      Confirmar
+    <button
+      type="button"
+      class="secondary-button"
+      [class.danger-button]="confirmButtonDanger"
+      (click)="confirmAction()"
+    >
+      {{ confirmButtonText }}
     </button>
-    <button class="secondary-button" (click)="cancelConfirm()">
-      Cancelar
+    <button type="button" class="secondary-button" (click)="cancelConfirm()">
+      {{ cancelButtonText }}
     </button>
   </div>
 </app-modal>
 
-<div class="toast-container">
+<div
+  class="toast-container"
+  role="status"
+  aria-live="polite"
+  aria-atomic="false"
+>
   <div
     class="toast-notification"
     *ngFor="let toast of activeToasts(); trackBy: trackByToastId"
     [class.show]="toast.show"
   >
-    <span class="toast-icon">{{ toast.icon }}</span>
+    <span class="toast-icon" aria-hidden="true">{{ toast.icon }}</span>
     <span class="toast-message">{{ toast.message }}</span>
   </div>
+</div>
+
+<div class="sr-only" aria-live="polite" aria-atomic="true">
+  {{ liveAnnouncement() }}
 </div>
 
 <div class="trophy-fanfare" *ngIf="fanfareTrophy() as fanfare" aria-hidden="true">

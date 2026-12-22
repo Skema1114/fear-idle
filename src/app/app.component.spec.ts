@@ -230,4 +230,62 @@ describe('AppComponent', () => {
       fresh.ngOnDestroy();
     });
   });
+
+  describe('UX, accessibility & interaction enhancements', () => {
+    it('tracks max purchasable count for MAX button label', () => {
+      const first = component.upgradesList()[0];
+      component.totalEssence.set(first.cost);
+      component.essence.set(first.cost);
+      expect(component.maxAutoCountMap().get(first.name)).toBe(1);
+    });
+
+    it('uses inline validation error on empty or invalid importSave', () => {
+      component.importedSaveData = '   ';
+      component.importSave();
+      expect(component.importErrorMessage().length).toBeGreaterThan(0);
+      expect(component.showAlertModal).toBe(false);
+
+      component.importedSaveData = 'invalid-base64-!!!';
+      component.importSave();
+      expect(component.importErrorMessage()).toContain('Não foi possível importar');
+      expect(component.showAlertModal).toBe(false);
+    });
+
+    it('uses non-blocking toast on manual save', () => {
+      component.saveGameManually();
+      expect(component.showAlertModal).toBe(false);
+      expect(component.activeToasts().length).toBe(1);
+      expect(component.liveAnnouncement()).toContain('salvo');
+    });
+
+    it('configures destructive confirm options for resetGame', () => {
+      component.resetGame();
+      expect(component.showConfirmModal).toBe(true);
+      expect(component.confirmButtonDanger).toBe(true);
+      expect(component.confirmButtonText).toBe('Resetar tudo');
+      expect(component.cancelButtonText).toBe('Manter progresso');
+      component.cancelConfirm();
+    });
+
+    it('queues multiple trophy fanfares and updates liveAnnouncement', () => {
+      const trophies = component.trophiesList();
+      component.unlockTrophy(trophies[0].title);
+      component.unlockTrophy(trophies[1].title);
+      expect(component.fanfareTrophy()?.title).toBe(trophies[0].title);
+      expect(component.liveAnnouncement()).toContain(trophies[1].title);
+    });
+
+    it('supports keyboard ArrowRight and Home/End tab switching', () => {
+      const preventDefault = jasmine.createSpy('preventDefault');
+      component.onTabKeydown({ key: 'ArrowRight', preventDefault } as unknown as KeyboardEvent, 'auto');
+      expect(preventDefault).toHaveBeenCalled();
+      expect(component.activeTab()).toBe('click');
+
+      component.onTabKeydown({ key: 'End', preventDefault } as unknown as KeyboardEvent, 'click');
+      expect(component.activeTab()).toBe('prestige');
+
+      component.onTabKeydown({ key: 'Home', preventDefault } as unknown as KeyboardEvent, 'prestige');
+      expect(component.activeTab()).toBe('auto');
+    });
+  });
 });

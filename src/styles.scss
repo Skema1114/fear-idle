@@ -1,23 +1,69 @@
 /* =====================================================
-   FEAR IDLE — GLOBAL STYLESHEET
+   FEAR IDLE — GLOBAL STYLESHEET & DESIGN TOKENS
    "Ritual occultist meets premium dark UI."
-   ---------------------------------------------------------
-   Palette (literals only, no SASS vars):
-     Ink Black        #08070a   — deeper than void
-     Crypt            #16131c   — panels base
-     Velvet           #2a1f3a   — raised surfaces
-     Mist             #4a3f5a   — borders / dividers
-     Vellum           #d8d2c0   — warm muted text
-     Bone             #efe8d8   — primary warm-white text
-     Ember            #ffb454   — warm gold, primary accent
-     Ember Glow       rgba(255, 180, 84, 0.4)
-     Ritual Purple    #9d7dfa   — mystery accent
-     Purple Glow      rgba(157, 125, 250, 0.35)
-     Blood Ink        #c1374a   — danger / prestige
-     Blood Glow       rgba(193, 55, 74, 0.4)
-     Spectral         #8de8b4   — DPS / positive
-     Spectral Glow    rgba(141, 232, 180, 0.35)
    ===================================================== */
+
+:root {
+  /* Surface & Neutrals */
+  --color-ink: #08070a;
+  --color-crypt: #16131c;
+  --color-velvet: #2a1f3a;
+  --color-mist: #4a3f5a;
+  --color-border-ui: #73648a; /* >= 3.4:1 on Crypt & Ink (WCAG 1.4.11) */
+
+  /* Text */
+  --color-vellum: #d8d2c0;
+  --color-bone: #efe8d8;
+  --color-text-muted: #9c90b0; /* 6.73:1 on Ink (WCAG 1.4.3) */
+
+  /* Semantic & Accents */
+  --color-ember: #ffb454;
+  --color-ember-glow: rgba(255, 180, 84, 0.4);
+  --color-ember-soft: rgba(255, 180, 84, 0.15);
+  --color-ember-tint: rgba(255, 180, 84, 0.08);
+
+  --color-ritual: #9d7dfa;
+  --color-ritual-glow: rgba(157, 125, 250, 0.35);
+  --color-ritual-soft: rgba(157, 125, 250, 0.15);
+
+  --color-blood: #c1374a;
+  --color-blood-glow: rgba(193, 55, 74, 0.4);
+  --color-danger-text: #eb6b7b; /* >= 6.0:1 on Crypt & Ink (WCAG 1.4.3) */
+
+  --color-spectral: #8de8b4;
+  --color-spectral-glow: rgba(141, 232, 180, 0.35);
+
+  --color-prestige: #82b1ff;
+  --color-prestige-soft: rgba(130, 177, 255, 0.18);
+
+  /* Typography */
+  --font-display: "Creepster", cursive;
+  --font-body: "Nanum Myeongjo", serif;
+  --font-mono: "Roboto Mono", monospace;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Spacing scale (base 4px/8px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* Z-index layers */
+  --z-sticky: 100;
+  --z-header: 1000;
+  --z-toast: 2000;
+  --z-fanfare: 3000;
+  --z-modal: 9000;
+  --z-cinematic: 10500;
+}
 
 /* --- Reset --- */
 *,
@@ -26,17 +72,55 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-padding-top: 128px;
+}
+
+/* --- Accessibility helpers --- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--space-4);
+  z-index: calc(var(--z-modal) + 1);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-ember);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.9rem;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+
+  &:focus {
+    top: var(--space-3);
+    outline: 2px solid var(--color-bone);
+    outline-offset: 2px;
+  }
+}
+
 /* --- Body: candlelight on deeper-than-void --- */
 body {
   margin: 0;
   padding: 0;
-  background-color: #08070a;
-  /* subtle radial vignette evokes a single ember in the dark */
+  background-color: var(--color-ink);
   background-image:
     radial-gradient(ellipse at 50% -10%, rgba(157, 125, 250, 0.08) 0%, transparent 55%),
     radial-gradient(ellipse at 50% 110%, rgba(255, 180, 84, 0.05) 0%, transparent 50%);
-  color: #efe8d8;
-  font-family: "Nanum Myeongjo", serif;
+  color: var(--color-bone);
+  font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.65;
   letter-spacing: 0;
@@ -54,8 +138,8 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #08070a;
-  border-left: 1px solid rgba(74, 63, 90, 0.18);
+  background: var(--color-ink);
+  border-left: 1px solid rgba(115, 100, 138, 0.22);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -63,7 +147,7 @@ body {
     rgba(255, 180, 84, 0.55) 0%,
     rgba(193, 55, 74, 0.40) 100%);
   border-radius: 10px;
-  border: 2px solid #08070a;
+  border: 2px solid var(--color-ink);
 
   &:hover {
     background: linear-gradient(180deg,
@@ -74,13 +158,13 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 180, 84, 0.5) #08070a;
+  scrollbar-color: rgba(255, 180, 84, 0.5) var(--color-ink);
 }
 
 /* --- Selection: ritual purple --- */
 ::selection {
   background: rgba(157, 125, 250, 0.35);
-  color: #efe8d8;
+  color: var(--color-bone);
   text-shadow: 0 0 10px rgba(157, 125, 250, 0.6);
 }
 
@@ -93,11 +177,11 @@ body {
 
 /* --- Modal description: literary prose, candle-lit --- */
 .modal-description {
-  font-family: "Nanum Myeongjo", serif;
+  font-family: var(--font-body);
   font-style: italic;
   font-size: 1rem;
-  color: #d8d2c0;
-  margin: 0 0 1.75rem 0;
+  color: var(--color-vellum);
+  margin: 0 0 1.5rem 0;
   padding: 0 0.25rem;
   line-height: 1.75;
   letter-spacing: 0.01em;
@@ -109,22 +193,40 @@ body {
     0 0 22px rgba(255, 180, 84, 0.04);
 }
 
+/* --- Form labels & inline error messages --- */
+.field-label {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-bone);
+  margin-bottom: var(--space-2);
+  text-align: left;
+}
+
+.form-error {
+  margin: -0.4rem 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  color: var(--color-danger-text);
+  text-align: left;
+  line-height: 1.45;
+}
+
 /* --- Action row: airy, divider hints at ritual threshold --- */
 .modal-actions {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
-  margin-top: 1.75rem;
-  padding-top: 1.4rem;
-  border-top: 1px solid rgba(74, 63, 90, 0.55);
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(115, 100, 138, 0.45);
 }
 
 /* =====================================================
    MODAL BUTTONS — unified ghost outlined base
-   .modal-close-button and .modal-actions .secondary-button
-   share the same skeleton: subtle purple, ember on hover.
    ===================================================== */
 .modal-close-button,
 .modal-actions .secondary-button {
@@ -133,16 +235,16 @@ body {
   align-items: center;
   justify-content: center;
   min-width: 140px;
-  padding: 0.78rem 2rem;
+  min-height: 44px;
+  padding: 0.72rem 1.75rem;
   background: transparent;
-  color: #efe8d8;
-  font-family: "Nanum Myeongjo", serif;
-  font-size: 0.85rem;
+  color: var(--color-bone);
+  font-family: var(--font-body);
+  font-size: 0.92rem;
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  border: 1px solid rgba(157, 125, 250, 0.45);
-  border-radius: 10px;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(157, 125, 250, 0.55);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   overflow: hidden;
   text-shadow: 0 1px 2px rgba(8, 7, 10, 0.7);
@@ -153,7 +255,6 @@ body {
     box-shadow 0.22s ease,
     transform 0.22s ease;
 
-  /* warm ember wash that materializes on hover */
   &::before {
     content: "";
     position: absolute;
@@ -169,10 +270,10 @@ body {
 
   & > * { position: relative; z-index: 1; }
 
-  &:hover {
-    color: #08070a;
-    background-color: #ffb454;
-    border-color: #ffb454;
+  &:hover:not(:disabled) {
+    color: var(--color-ink);
+    background-color: var(--color-ember);
+    border-color: var(--color-ember);
     text-shadow: none;
     box-shadow:
       0 0 22px rgba(255, 180, 84, 0.45),
@@ -183,7 +284,7 @@ body {
     &::before { opacity: 1; }
   }
 
-  &:active {
+  &:active:not(:disabled) {
     transform: translateY(0);
     box-shadow:
       0 0 12px rgba(255, 180, 84, 0.32),
@@ -191,14 +292,14 @@ body {
   }
 
   &:focus-visible {
-    outline: 2px solid #ffb454;
+    outline: 2px solid var(--color-ember);
     outline-offset: 3px;
     box-shadow: 0 0 0 4px rgba(255, 180, 84, 0.22);
   }
 
   &:disabled,
   &[disabled] {
-    opacity: 0.45;
+    opacity: 0.55;
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
@@ -207,23 +308,20 @@ body {
 
 /* --- Secondary: a touch quieter than primary --- */
 .modal-actions .secondary-button {
-  color: #d8d2c0;
-  font-size: 0.82rem;
-  letter-spacing: 0.20em;
-  border-color: rgba(157, 125, 250, 0.32);
+  color: var(--color-vellum);
+  border-color: var(--color-border-ui);
   min-width: 130px;
-  padding: 0.72rem 1.75rem;
 
-  &:hover {
-    color: #08070a;
-    border-color: #ffb454;
+  &:hover:not(:disabled) {
+    color: var(--color-ink);
+    border-color: var(--color-ember);
   }
 }
 
 /* --- Danger: prestige / destructive --- */
 .modal-actions .secondary-button.danger-button {
-  color: #efe8d8;
-  border-color: rgba(193, 55, 74, 0.6);
+  color: var(--color-danger-text);
+  border-color: rgba(235, 107, 123, 0.72);
 
   &::before {
     background: linear-gradient(135deg,
@@ -231,25 +329,25 @@ body {
       rgba(193, 55, 74, 0.14) 100%);
   }
 
-  &:hover {
-    color: #efe8d8;
-    background-color: #c1374a;
-    border-color: #c1374a;
+  &:hover:not(:disabled) {
+    color: var(--color-bone);
+    background-color: var(--color-blood);
+    border-color: var(--color-blood);
     box-shadow:
       0 0 22px rgba(193, 55, 74, 0.45),
       0 6px 18px rgba(193, 55, 74, 0.28),
       inset 0 0 14px rgba(193, 55, 74, 0.22);
   }
 
-  &:active {
+  &:active:not(:disabled) {
     box-shadow:
       0 0 12px rgba(193, 55, 74, 0.35),
       inset 0 0 8px rgba(193, 55, 74, 0.25);
   }
 
   &:focus-visible {
-    outline-color: #c1374a;
-    box-shadow: 0 0 0 4px rgba(193, 55, 74, 0.25);
+    outline-color: var(--color-danger-text);
+    box-shadow: 0 0 0 4px rgba(235, 107, 123, 0.28);
   }
 }
 
@@ -257,29 +355,30 @@ body {
 .save-textarea {
   width: 100%;
   height: 140px;
-  background: #08070a;
-  color: #efe8d8;
-  border: 1px solid #4a3f5a;
-  border-radius: 10px;
-  padding: 1rem 1.1rem;
-  font-family: "Roboto Mono", monospace;
+  background: var(--color-ink);
+  color: var(--color-bone);
+  border: 1px solid var(--color-border-ui);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4) 1.1rem;
+  font-family: var(--font-mono);
   font-size: 0.85rem;
   line-height: 1.6;
   resize: vertical;
-  margin-bottom: 1rem;
-  caret-color: #ffb454;
+  margin-bottom: var(--space-4);
+  caret-color: var(--color-ember);
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease,
     background-color 0.2s ease;
 
   &:hover {
-    border-color: rgba(157, 125, 250, 0.55);
+    border-color: rgba(157, 125, 250, 0.7);
   }
 
-  &:focus {
+  &:focus,
+  &:focus-visible {
     outline: none;
-    border-color: #ffb454;
+    border-color: var(--color-ember);
     background: #0c0a10;
     box-shadow:
       0 0 0 3px rgba(255, 180, 84, 0.22),
@@ -287,12 +386,13 @@ body {
       inset 0 0 14px rgba(8, 7, 10, 0.6);
   }
 
-  &:focus-visible {
-    outline: none;
+  &.is-invalid {
+    border-color: var(--color-danger-text);
+    box-shadow: 0 0 0 3px rgba(235, 107, 123, 0.22);
   }
 
   &::placeholder {
-    color: rgba(216, 210, 192, 0.4);
+    color: var(--color-text-muted);
     font-style: italic;
   }
 
@@ -310,9 +410,9 @@ body {
 /* --- Upgrade image: ritual frame with inset purple breath --- */
 .modal-upgrade-image {
   margin: 0.4rem auto 1.4rem;
-  border-radius: 12px;
-  border: 1px solid #4a3f5a;
-  background: linear-gradient(135deg, #2a1f3a 0%, #16131c 100%);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-ui);
+  background: linear-gradient(135deg, var(--color-velvet) 0%, var(--color-crypt) 100%);
   padding: 10px;
   display: block;
   box-shadow:
@@ -328,19 +428,19 @@ body {
   padding: 1.25rem 1.35rem;
   max-height: 230px;
   overflow-y: auto;
-  border: 1px solid #4a3f5a;
-  border-radius: 10px;
+  border: 1px solid var(--color-border-ui);
+  border-radius: var(--radius-sm);
   background: linear-gradient(135deg,
     rgba(8, 7, 10, 0.85) 0%,
     rgba(22, 19, 28, 0.9) 100%);
   line-height: 1.75;
   font-size: 0.95rem;
-  color: #efe8d8;
-  font-family: "Nanum Myeongjo", serif;
+  color: var(--color-bone);
+  font-family: var(--font-body);
   box-shadow:
     inset 0 0 30px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 180, 84, 0.05);
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 180, 84, 0.45) transparent;
 
@@ -364,14 +464,14 @@ body {
 
 /* --- Long flavor description: italic divider beneath effects --- */
 .upgrade-description-long {
-  color: #d8d2c0;
+  color: var(--color-vellum);
   font-style: italic;
   display: block;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(74, 63, 90, 0.55);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid rgba(115, 100, 138, 0.45);
   line-height: 1.75;
-  font-family: "Nanum Myeongjo", serif;
+  font-family: var(--font-body);
   letter-spacing: 0.01em;
 }
 
@@ -381,7 +481,7 @@ body {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
+  gap: var(--space-4);
   margin: 0.5rem 0 1.6rem;
 }
 
@@ -391,8 +491,8 @@ body {
     rgba(42, 31, 58, 0.85) 0%,
     rgba(22, 19, 28, 0.92) 100%);
   padding: 1rem 1.15rem;
-  border-radius: 10px;
-  border: 1px solid #4a3f5a;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-ui);
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -402,7 +502,6 @@ body {
     border-color 0.22s ease,
     box-shadow 0.22s ease;
 
-  /* warm halo blooms in the upper-left on hover */
   &::before {
     content: "";
     position: absolute;
@@ -430,25 +529,25 @@ body {
 }
 
 .stat-label {
-  font-family: "Nanum Myeongjo", serif;
-  font-size: 0.72rem;
-  color: #d8d2c0;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  color: var(--color-vellum);
+  letter-spacing: 0.04em;
   margin: 0;
   display: block;
 }
 
 .stat-value {
-  font-family: "Roboto Mono", monospace;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.15rem;
-  color: #ffb454;
+  color: var(--color-ember);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-shadow:
     0 0 8px rgba(255, 180, 84, 0.40),
     0 0 18px rgba(255, 180, 84, 0.16);
-  word-break: break-all;
+  word-break: break-word;
 }
 
 /* =====================================================
@@ -479,7 +578,6 @@ body {
     width: 100%;
     min-width: 0;
     padding: 0.78rem 1.2rem;
-    letter-spacing: 0.18em;
   }
 
   .modal-description {
@@ -494,20 +592,6 @@ body {
 
   .save-textarea {
     font-size: 0.8rem;
-  }
-}
-
-/* =====================================================
-   ANIMATIONS
-   ===================================================== */
-@keyframes modalScaleIn {
-  from {
-    transform: scale(0.92);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
   }
 }
 

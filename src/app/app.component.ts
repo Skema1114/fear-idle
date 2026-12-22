@@ -81,9 +81,67 @@ export class AppComponent implements OnInit, OnDestroy {
     return essence >= this.cumulativeCost(baseCost, mode as number);
   }
 
+  maxAutoCountMap = computed<Map<string, number>>(() => {
+    const essence = this.essence();
+    const map = new Map<string, number>();
+    for (const up of this.unlockedUpgrades()) {
+      map.set(up.name, this.calculateMaxPurchase(up.cost, essence));
+    }
+    return map;
+  });
+
+  maxClickCountMap = computed<Map<string, number>>(() => {
+    const essence = this.essence();
+    const map = new Map<string, number>();
+    for (const up of this.unlockedClickUpgrades()) {
+      map.set(up.name, this.calculateMaxPurchase(up.cost, essence));
+    }
+    return map;
+  });
+
+  nextAutoUnlockCost = computed<number | null>(() => {
+    const locked = this.upgradesList().filter((u) => u.amount === 0 && this.totalEssence() < u.cost / 2);
+    if (locked.length === 0) return null;
+    return Math.ceil(locked[0].cost / 2);
+  });
+
+  nextClickUnlockInfo = computed<{ clicks: number; after?: string } | null>(() => {
+    const unlockedNames = new Set(this.unlockedClickUpgrades().map((u) => u.name));
+    const locked = this.clickUpgradesList().filter((u) => !unlockedNames.has(u.name));
+    if (locked.length === 0) return null;
+    return {
+      clicks: locked[0].unlockClicks ?? 0,
+      after: locked[0].unlockAfter,
+    };
+  });
+
+  readonly tabOrder: readonly ('auto' | 'click' | 'trophies' | 'prestige')[] = [
+    'auto',
+    'click',
+    'trophies',
+    'prestige',
+  ];
+
   activeTab = signal<'auto' | 'click' | 'trophies' | 'prestige'>('auto');
   setTab(tab: 'auto' | 'click' | 'trophies' | 'prestige'): void {
     this.activeTab.set(tab);
+  }
+
+  onTabKeydown(event: KeyboardEvent, current: 'auto' | 'click' | 'trophies' | 'prestige'): void {
+    const idx = this.tabOrder.indexOf(current);
+    let nextIdx = -1;
+    if (event.key === 'ArrowRight') nextIdx = (idx + 1) % this.tabOrder.length;
+    else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + this.tabOrder.length) % this.tabOrder.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = this.tabOrder.length - 1;
+    if (nextIdx === -1) return;
+
+    event.preventDefault();
+    const nextTab = this.tabOrder[nextIdx];
+    this.setTab(nextTab);
+    setTimeout(() => {
+      document.getElementById(`tab-${nextTab}`)?.focus();
+    }, 0);
   }
 
   hintsDismissed = signal<boolean>(
@@ -107,22 +165,33 @@ export class AppComponent implements OnInit, OnDestroy {
       return 'Clique em "Canalizar Essência" para começar sua jornada.';
     }
     if (this.totalAutoUpgradesBought() === 0 && this.essence() >= 10) {
-      return 'Abra a aba Automáticas e compre "Vela Sussurrante" para gerar essência sozinho.';
+      return 'Abra a aba Automáticas e compre "Vela Sussurrante" para gerar essência automaticamente.';
     }
     if (this.totalClickUpgradesBought() === 0 && this.essence() >= 50) {
-      return 'Aba Canalização: aprimore seus cliques com upgrades manuais.';
+      return 'Aba Canalização: fortaleça seus cliques com manifestações manuais.';
     }
     if (this.comboCount() === 0 && this.totalManualClicks() < 20) {
-      return 'Cliques rápidos seguidos formam um combo — cada hit multiplica o ganho em +2%.';
+      return 'Cliques rápidos seguidos formam um combo — cada hit aumenta o ganho em +2%.';
     }
     if (this.calculatePrestigeGain() >= 1) {
-      return 'Você pode Despertar o Legado! Resete o progresso por bônus permanentes.';
+      return 'Você já pode Despertar o Legado! Reinicie a vida atual em troca de bônus permanentes.';
     }
     return null;
   });
 
   showImportModal: boolean = false;
   importedSaveData: string = '';
+  importErrorMessage = signal<string>('');
+
+  openImportModal(): void {
+    this.importErrorMessage.set('');
+    this.showImportModal = true;
+  }
+
+  closeImportModal(): void {
+    this.showImportModal = false;
+    this.importErrorMessage.set('');
+  }
 
   showExportTextModal: boolean = false;
   exportedSaveText: string = '';
@@ -140,7 +209,11 @@ export class AppComponent implements OnInit, OnDestroy {
   alertModalMessage: string = '';
 
   showConfirmModal: boolean = false;
+  confirmModalTitle: string = 'Confirmação';
   confirmModalMessage: string = '';
+  confirmButtonText: string = 'Confirmar';
+  cancelButtonText: string = 'Cancelar';
+  confirmButtonDanger: boolean = false;
   private confirmCallback: (() => void) | null = null;
 
   prestigeEssence = signal(0);
@@ -152,6 +225,7 @@ export class AppComponent implements OnInit, OnDestroy {
   totalManualClicks = signal(0);
   totalPlaytime = signal(0);
   comboPulseParity = signal(false);
+  comboDecayParity = signal(false);
   comboMilestoneParity = signal(false);
   comboDying = signal(false);
   lastBoughtName = signal<string | null>(null);
@@ -166,12 +240,15 @@ export class AppComponent implements OnInit, OnDestroy {
     }, 600);
   }
   fanfareTrophy = signal<{ icon: string; title: string } | null>(null);
+  private fanfareQueue: { icon: string; title: string }[] = [];
   private fanfareClearTimeout: any;
+  liveAnnouncement = signal<string>('');
   isPrestiging = signal(false);
   private prestigeClearTimeout: any;
   displayEssence = signal(0);
   private essenceRafId: number | null = null;
   private comboResetTimeout: any;
+  private comboDyingTimeout: any;
   private readonly COMBO_MILESTONES = new Set([10, 25, 50, 100, 200, 500, 1000]);
 
   activeToasts = signal<Toast[]>([]);
@@ -187,7 +264,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly MULTIPLIER_HARD_CAP = 1e100;
 
   readonly placeholderIcon =
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'><rect width='56' height='56' rx='8' fill='%231c1c28'/><text x='28' y='38' text-anchor='middle' font-family='serif' font-size='32' fill='%23e8e8f0'>?</text></svg>";
+    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 56'><rect width='56' height='56' rx='8' fill='%2316131c'/><text x='28' y='38' text-anchor='middle' font-family='serif' font-size='32' fill='%23efe8d8'>?</text></svg>";
 
   private audioContext: AudioContext | null = null;
   private getAudioContext(): AudioContext | null {
@@ -211,10 +288,26 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private triggerTrophyFanfare(icon: string, title: string): void {
+    this.liveAnnouncement.set(`Revelação Sombria desbloqueada: ${title}`);
+    this.fanfareQueue.push({ icon, title });
+    if (!this.fanfareTrophy()) {
+      this.playNextFanfare();
+    }
+  }
+
+  private playNextFanfare(): void {
+    const next = this.fanfareQueue.shift();
+    if (!next) {
+      this.fanfareTrophy.set(null);
+      return;
+    }
     if (this.fanfareClearTimeout) clearTimeout(this.fanfareClearTimeout);
-    this.fanfareTrophy.set({ icon, title });
+    this.fanfareTrophy.set(next);
     this.fanfareClearTimeout = setTimeout(() => {
       this.fanfareTrophy.set(null);
+      if (this.fanfareQueue.length > 0) {
+        setTimeout(() => this.playNextFanfare(), 180);
+      }
     }, 2000);
   }
 
@@ -406,15 +499,44 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    if (this.showAlertModal) this.closeAlert();
-    else if (this.showConfirmModal) this.cancelConfirm();
-    else if (this.showTrophyDetailsModal) this.closeTrophyDetailsModal();
-    else if (this.showUpgradeDetailsModal) this.closeUpgradeDetailsModal();
-    else if (this.showStatsModal) this.closeStatsModal();
-    else if (this.showExportTextModal) this.showExportTextModal = false;
-    else if (this.showImportModal) this.showImportModal = false;
+  private hasOpenModal(): boolean {
+    return (
+      this.showAlertModal ||
+      this.showConfirmModal ||
+      this.showTrophyDetailsModal ||
+      this.showUpgradeDetailsModal ||
+      this.showStatsModal ||
+      this.showExportTextModal ||
+      this.showImportModal
+    );
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onGlobalKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      if (this.showAlertModal) this.closeAlert();
+      else if (this.showConfirmModal) this.cancelConfirm();
+      else if (this.showTrophyDetailsModal) this.closeTrophyDetailsModal();
+      else if (this.showUpgradeDetailsModal) this.closeUpgradeDetailsModal();
+      else if (this.showStatsModal) this.closeStatsModal();
+      else if (this.showExportTextModal) this.showExportTextModal = false;
+      else if (this.showImportModal) this.closeImportModal();
+      return;
+    }
+
+    if (this.hasOpenModal()) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      return;
+    }
+
+    if (event.key >= '1' && event.key <= '4' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const idx = Number(event.key) - 1;
+      const tab = this.tabOrder[idx];
+      if (tab) {
+        this.setTab(tab);
+      }
+    }
   }
 
   showAlert(message: string): void {
@@ -427,8 +549,21 @@ export class AppComponent implements OnInit, OnDestroy {
     this.alertModalMessage = '';
   }
 
-  showConfirm(message: string, callback: () => void): void {
+  showConfirm(
+    message: string,
+    callback: () => void,
+    options?: {
+      title?: string;
+      confirmText?: string;
+      cancelText?: string;
+      danger?: boolean;
+    }
+  ): void {
+    this.confirmModalTitle = options?.title ?? 'Confirmação';
     this.confirmModalMessage = message;
+    this.confirmButtonText = options?.confirmText ?? 'Confirmar';
+    this.cancelButtonText = options?.cancelText ?? 'Cancelar';
+    this.confirmButtonDanger = options?.danger ?? false;
     this.confirmCallback = callback;
     this.showConfirmModal = true;
   }
@@ -448,10 +583,16 @@ export class AppComponent implements OnInit, OnDestroy {
 
   resetGame(): void {
     this.showConfirm(
-      'Tem certeza que deseja resetar TODO o jogo? Todo o progresso será perdido permanentemente!',
+      'Todo o progresso atual, manifestações e Essência Ancestral serão apagados permanentemente. Esta ação não pode ser desfeita.',
       () => {
         localStorage.removeItem('fearIdleGame');
         window.location.reload();
+      },
+      {
+        title: 'Resetar progresso?',
+        confirmText: 'Resetar tudo',
+        cancelText: 'Manter progresso',
+        danger: true,
       }
     );
   }
@@ -467,6 +608,9 @@ export class AppComponent implements OnInit, OnDestroy {
     clearInterval(this.gameInterval);
     if (this.comboResetTimeout) {
       clearTimeout(this.comboResetTimeout);
+    }
+    if (this.comboDyingTimeout) {
+      clearTimeout(this.comboDyingTimeout);
     }
     if (this.essenceRafId !== null) {
       cancelAnimationFrame(this.essenceRafId);
@@ -638,6 +782,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.totalManualClicks.update((v) => v + 1);
     this.comboCount.update((v) => v + 1);
     this.comboPulseParity.update((v) => !v);
+    this.comboDecayParity.update((v) => !v);
 
     if (this.COMBO_MILESTONES.has(this.comboCount())) {
       this.comboMilestoneParity.update((v) => !v);
@@ -650,11 +795,14 @@ export class AppComponent implements OnInit, OnDestroy {
     if (this.comboResetTimeout) {
       clearTimeout(this.comboResetTimeout);
     }
+    if (this.comboDyingTimeout) {
+      clearTimeout(this.comboDyingTimeout);
+    }
     this.comboDying.set(false);
 
     this.comboResetTimeout = setTimeout(() => {
       this.comboDying.set(true);
-      setTimeout(() => {
+      this.comboDyingTimeout = setTimeout(() => {
         this.comboDying.set(false);
         this.comboCount.set(0);
       }, 600);
@@ -777,7 +925,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   saveGameManually(): void {
     this.saveGame();
-    this.showAlert('Jogo salvo manualmente!');
+    this.pushToast('Jogo salvo manualmente.', '🕯️', 4000);
+    this.liveAnnouncement.set('Jogo salvo manualmente.');
   }
 
   exportSave(): void {
@@ -799,7 +948,7 @@ export class AppComponent implements OnInit, OnDestroy {
     } catch (e: any) {
       this.logError('Erro ao gerar save:', e);
       this.showAlert(
-        'Erro ao gerar save. Tente novamente ou recarregue a página.'
+        'Não foi possível gerar o código do save. Tente novamente.'
       );
     }
   }
@@ -808,12 +957,13 @@ export class AppComponent implements OnInit, OnDestroy {
     navigator.clipboard
       .writeText(this.exportedSaveText)
       .then(() => {
-        this.showAlert('Código do save copiado!');
+        this.showExportTextModal = false;
+        this.pushToast('Código do save copiado.', '📋', 4000);
       })
       .catch((err) => {
         this.logError('Erro ao copiar o texto do save:', err);
         this.showAlert(
-          'Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.'
+          'Não foi possível copiar automaticamente. Selecione o texto abaixo e copie manualmente.'
         );
       });
   }
@@ -883,13 +1033,14 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   importSave(): void {
-    if (!this.importedSaveData) {
-      this.showAlert('Por favor, cole os dados do save no campo de texto.');
+    const trimmed = this.importedSaveData.trim();
+    if (!trimmed) {
+      this.importErrorMessage.set('Cole o código do save no campo acima antes de importar.');
       return;
     }
 
     try {
-      const decodedData = this.deserializeWithChecksum(this.importedSaveData);
+      const decodedData = this.deserializeWithChecksum(trimmed);
       const gameState = this.migrateGameState(JSON.parse(decodedData));
 
       if (
@@ -899,7 +1050,7 @@ export class AppComponent implements OnInit, OnDestroy {
         !Array.isArray(gameState.trophiesList)
       ) {
         throw new Error(
-          'Dados de save inválidos: formato principal incorreto.'
+          'Formato principal inválido. Copie o código completo do save e tente novamente.'
         );
       }
 
@@ -916,7 +1067,7 @@ export class AppComponent implements OnInit, OnDestroy {
         !this.isSafeNumber(gameState.totalPlaytime)
       ) {
         throw new Error(
-          'Dados de save inválidos: propriedades de clique/combo/prestígio/tempo de jogo ausentes, corrompidas ou fora dos limites.'
+          'Propriedades de progresso ausentes ou fora dos limites permitidos.'
         );
       }
 
@@ -929,7 +1080,7 @@ export class AppComponent implements OnInit, OnDestroy {
           typeof up.description !== 'string'
         ) {
           throw new Error(
-            'Dados de save inválidos: upgrade automático com formato incorreto, descrição ausente ou amount fora dos limites.'
+            'Lista de manifestações automáticas corrompida ou inválida.'
           );
         }
       }
@@ -943,7 +1094,7 @@ export class AppComponent implements OnInit, OnDestroy {
           typeof up.description !== 'string'
         ) {
           throw new Error(
-            'Dados de save inválidos: upgrade de clique com formato incorreto, descrição ausente ou amount fora dos limites.'
+            'Lista de manifestações de canalização corrompida ou inválida.'
           );
         }
       }
@@ -957,7 +1108,7 @@ export class AppComponent implements OnInit, OnDestroy {
           typeof up.description !== 'string'
         ) {
           throw new Error(
-            'Dados de save inválidos: upgrade de prestígio com formato incorreto, descrição ausente ou amount fora dos limites.'
+            'Lista de upgrades de legado corrompida ou inválida.'
           );
         }
       }
@@ -970,7 +1121,7 @@ export class AppComponent implements OnInit, OnDestroy {
           typeof tr.icon !== 'string'
         ) {
           throw new Error(
-            'Dados de save inválidos: troféu com formato incorreto.'
+            'Lista de revelações corrompida ou inválida.'
           );
         }
       }
@@ -979,11 +1130,16 @@ export class AppComponent implements OnInit, OnDestroy {
 
       this.showImportModal = false;
       this.importedSaveData = '';
-      this.showAlert('Save importado com sucesso!');
+      this.importErrorMessage.set('');
+      this.pushToast('Progresso importado com sucesso.', '✨', 5000);
     } catch (e: any) {
       this.logError('Erro ao importar save:', e);
-      this.showAlert(
-        'Erro ao importar save. Verifique se os dados são válidos.'
+      const detail =
+        typeof e?.message === 'string' && e.message.trim().length > 0
+          ? e.message
+          : 'Código inválido ou incompleto.';
+      this.importErrorMessage.set(
+        `Não foi possível importar o save: ${detail} Verifique se todo o texto foi colado sem cortes.`
       );
     }
   }
@@ -1027,13 +1183,15 @@ export class AppComponent implements OnInit, OnDestroy {
     const gain = this.calculatePrestigeGain();
     if (gain < 1) {
       this.showAlert(
-        'Você ainda não acumulou Essência suficiente para prestigiar.'
+        `Você precisa acumular pelo menos ${this.formatNumber(
+          this.prestigeThreshold()
+        )} de Essência nesta vida para despertar o Legado.`
       );
       return;
     }
 
     this.showConfirm(
-      `Prestigiar? Upgrades e essência serão resetados. Você ganhará ${this.formatNumber(
+      `Sua essência e manifestações desta vida serão reiniciadas, mantendo suas Revelações intactas. Você receberá +${this.formatNumber(
         gain,
         false
       )} Essência Ancestral.`,
@@ -1055,12 +1213,12 @@ export class AppComponent implements OnInit, OnDestroy {
         this.comboCount.set(0);
         this.totalManualClicks.set(0);
 
-        this.showAlert(
-          `Legado Despertado! +${this.formatNumber(
-            gain,
-            false
-          )} Essência Ancestral.`
-        );
+        const msg = `Legado Despertado! +${this.formatNumber(
+          gain,
+          false
+        )} Essência Ancestral.`;
+        this.pushToast(msg, '💎', 7000);
+        this.liveAnnouncement.set(msg);
         this.saveGame();
 
         this.checkTrophyProgress(
@@ -1071,6 +1229,11 @@ export class AppComponent implements OnInit, OnDestroy {
           this.prestigeEssence(),
           this.globalMultiplier()
         );
+      },
+      {
+        title: 'Despertar Legado?',
+        confirmText: 'Despertar Legado',
+        cancelText: 'Continuar nesta vida',
       }
     );
   }
@@ -1103,6 +1266,7 @@ export class AppComponent implements OnInit, OnDestroy {
         cost: Math.round(up.cost * 2),
       };
 
+      this.flashBought(up.name);
       this.saveGame();
 
       this.checkTrophyProgress(

@@ -28,18 +28,19 @@ import {
         [class.stats-modal-content]="variant === 'stats'"
         role="dialog"
         aria-modal="true"
+        tabindex="-1"
         [attr.aria-labelledby]="titleId"
         (click)="$event.stopPropagation()"
       >
         <button
           type="button"
           class="modal-x"
-          aria-label="Fechar"
+          aria-label="Fechar janela"
           (click)="closed.emit()"
         >
           <span aria-hidden="true">×</span>
         </button>
-        <h3 class="modal-title" [id]="titleId">{{ title }}</h3>
+        <h2 class="modal-title" [id]="titleId">{{ title }}</h2>
         <ng-content></ng-content>
       </div>
     </div>
@@ -59,7 +60,7 @@ import {
       display: flex;
       justify-content: center;
       align-items: center;
-      z-index: 9999;
+      z-index: var(--z-modal, 9000);
       backdrop-filter: blur(10px) saturate(0.85);
       -webkit-backdrop-filter: blur(10px) saturate(0.85);
       padding: 1.25rem;
@@ -76,8 +77,8 @@ import {
           rgba(22, 19, 28, 0.98) 55%,
           rgba(22, 19, 28, 0.98) 100%
         );
-      border: 1px solid rgba(74, 63, 90, 0.55);
-      border-radius: 14px;
+      border: 1px solid var(--color-border-ui, #73648a);
+      border-radius: var(--radius-md, 12px);
       padding: 2.4rem 2.6rem 2.2rem;
       max-width: 480px;
       width: 100%;
@@ -86,8 +87,8 @@ import {
       overflow-x: hidden;
       box-sizing: border-box;
       text-align: left;
-      color: #d8d2c0;
-      font-family: "Nanum Myeongjo", serif;
+      color: var(--color-vellum, #d8d2c0);
+      font-family: var(--font-body, "Nanum Myeongjo", serif);
       font-size: 1rem;
       line-height: 1.6;
       box-shadow:
@@ -98,6 +99,10 @@ import {
         inset 0 0 0 1px rgba(157, 125, 250, 0.04);
       animation: modalScaleIn 0.28s cubic-bezier(0.34, 1.45, 0.5, 1);
       will-change: transform, opacity;
+
+      &:focus {
+        outline: none;
+      }
     }
     .modal-content::-webkit-scrollbar { width: 6px; }
     .modal-content::-webkit-scrollbar-track {
@@ -105,11 +110,11 @@ import {
       border-radius: 6px;
     }
     .modal-content::-webkit-scrollbar-thumb {
-      background: rgba(74, 63, 90, 0.7);
+      background: rgba(115, 100, 138, 0.75);
       border-radius: 6px;
     }
     .modal-content::-webkit-scrollbar-thumb:hover {
-      background: rgba(157, 125, 250, 0.55);
+      background: rgba(157, 125, 250, 0.65);
     }
 
     .stats-modal-content {
@@ -117,21 +122,21 @@ import {
     }
 
     .modal-title {
-      font-family: "Creepster", cursive;
+      font-family: var(--font-display, "Creepster", cursive);
       font-weight: 400;
       font-size: clamp(1.7rem, 4.4vw, 2.2rem);
-      color: #ffb454;
+      color: var(--color-ember, #ffb454);
       margin: 0 0 1.4rem 0;
-      padding: 0 2.4rem 1rem 0;
+      padding: 0 2.6rem 1rem 0;
       line-height: 1.2;
-      letter-spacing: 1.6px;
+      letter-spacing: 1.4px;
       word-wrap: break-word;
       overflow-wrap: break-word;
       text-shadow:
         0 0 14px rgba(255, 180, 84, 0.45),
         0 0 32px rgba(255, 180, 84, 0.18),
         0 1px 0 rgba(8, 7, 10, 0.8);
-      border-bottom: 1px solid rgba(74, 63, 90, 0.55);
+      border-bottom: 1px solid rgba(115, 100, 138, 0.55);
       position: relative;
     }
     .modal-title::after {
@@ -150,16 +155,16 @@ import {
 
     .modal-x {
       position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 32px;
-      height: 32px;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
       padding: 0;
-      border: 1px solid rgba(74, 63, 90, 0.65);
+      border: 1px solid var(--color-border-ui, #73648a);
       border-radius: 50%;
-      background: rgba(8, 7, 10, 0.65);
-      color: #d8d2c0;
-      font-family: "Nanum Myeongjo", serif;
+      background: rgba(8, 7, 10, 0.72);
+      color: var(--color-bone, #efe8d8);
+      font-family: var(--font-body, "Nanum Myeongjo", serif);
       font-size: 1.4rem;
       line-height: 1;
       cursor: pointer;
@@ -173,25 +178,32 @@ import {
         transform 0.28s cubic-bezier(0.34, 1.45, 0.5, 1),
         box-shadow 0.2s ease;
       z-index: 2;
+
+      /* Expand clickable touch area to >= 44x44px (WCAG 2.5.5) */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+      }
     }
     .modal-x span {
       transform: translateY(-1px);
       display: inline-block;
     }
     .modal-x:hover {
-      color: #efe8d8;
-      border-color: rgba(193, 55, 74, 0.75);
-      background: rgba(193, 55, 74, 0.18);
+      color: var(--color-bone, #efe8d8);
+      border-color: rgba(235, 107, 123, 0.85);
+      background: rgba(193, 55, 74, 0.25);
       transform: rotate(90deg);
       box-shadow:
-        0 0 0 1px rgba(193, 55, 74, 0.25),
+        0 0 0 1px rgba(193, 55, 74, 0.3),
         0 0 16px rgba(193, 55, 74, 0.4);
     }
     .modal-x:active {
       transform: rotate(90deg) scale(0.94);
     }
     .modal-x:focus-visible {
-      outline: 2px solid #ffb454;
+      outline: 2px solid var(--color-ember, #ffb454);
       outline-offset: 2px;
       box-shadow: 0 0 14px rgba(255, 180, 84, 0.45);
     }
@@ -226,15 +238,15 @@ import {
       .modal-overlay { padding: 0.75rem; }
       .modal-content {
         padding: 1.7rem 1.4rem 1.5rem;
-        border-radius: 12px;
+        border-radius: var(--radius-md, 12px);
       }
       .modal-title {
         font-size: 1.5rem;
-        padding: 0 2.2rem 0.8rem 0;
+        padding: 0 2.5rem 0.8rem 0;
         margin-bottom: 1rem;
-        letter-spacing: 1.2px;
+        letter-spacing: 1px;
       }
-      .modal-x { top: 10px; right: 10px; width: 30px; height: 30px; }
+      .modal-x { top: 10px; right: 10px; width: 34px; height: 34px; }
     }
   `],
 })
@@ -283,6 +295,11 @@ export class ModalComponent implements OnChanges, AfterViewInit {
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
     const active = document.activeElement as HTMLElement;
+    if (!this.contentRef.nativeElement.contains(active)) {
+      ev.preventDefault();
+      first.focus();
+      return;
+    }
     if (ev.shiftKey && active === first) {
       ev.preventDefault();
       last.focus();
@@ -294,7 +311,11 @@ export class ModalComponent implements OnChanges, AfterViewInit {
 
   private focusFirstInteractive(): void {
     const focusables = this.getFocusableElements();
-    if (focusables.length > 0) focusables[0].focus();
+    if (focusables.length > 0) {
+      focusables[0].focus();
+    } else {
+      this.contentRef?.nativeElement.focus();
+    }
   }
 
   private getFocusableElements(): HTMLElement[] {
